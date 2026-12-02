@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="How Chetan Joshi's AI trading system finds, tests and guards trading strategies.">
+<title>AI Trading Research System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical portfolio piece a hiring manager reads in two minutes
+   IDEA a quant research desk: strategies are found, mapped, broken on purpose, guarded, then traded; the goal is a system that invents its own
+   PICTURE hero: a live strategy landscape (wireframe surface, after CJ's reference) behind the title; below, the architecture route and one working infographic per stage
+   COLOUR deep plum-black ground, violet surface, pale lilac ink, coral for stops and alarms, lime for "passes"
+   TYPE Unbounded display + Inter text
+   LAYOUT hero: title and figures over the landscape; then route; then numbered stages, text beside infographic; phone stacks */
+:root{color-scheme:dark;--bg:#120a1f;--bg2:#1c1230;--bg3:#231740;--line:#35274f;--ink:#f4effb;--mute:#b7aacd;--teal:#a78bfa;--coral:#ff7a8a;--lime:#c8f169}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+a{color:var(--teal)}
+.band{padding-block:clamp(32px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Unbounded,Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0;font-weight:500}
+h1{font-size:clamp(32px,4.6vw,58px);max-width:15ch}
+h2{font-size:clamp(24px,3vw,36px);max-width:24ch}
+h3{font-size:19px;margin:6px 0 10px;font-weight:500}
+p{margin:0 0 12px;max-width:62ch;color:var(--mute)}
+.hero{position:relative;overflow:hidden;min-height:min(92svh,860px);display:grid;align-content:end;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 3rem)}
+#land{position:absolute;inset:0}
+#land canvas{width:100%;height:100%;display:block}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 0%,rgba(18,10,31,.85) 34%,rgba(18,10,31,0) 70%),linear-gradient(0deg,var(--bg) 0%,rgba(18,10,31,0) 35%);pointer-events:none}
+.hero .wrap{position:relative;z-index:1;width:100%}
+.lede{font-size:clamp(17px,1.5vw,19px);color:var(--ink);max-width:50ch;margin-top:20px}
+.by{font-size:14px;color:var(--mute);margin-top:4px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,max-content));gap:18px 40px;margin-top:36px}
+.figs b{display:block;font:500 clamp(24px,2.6vw,32px)/1 Unbounded,sans-serif;color:var(--teal);white-space:nowrap}
+.figs span{font-size:13px;color:var(--mute)}
+.fig{position:relative;min-height:220px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+#arch{min-height:290px;margin-top:20px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.part{padding-block:56px 8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:end}
+.part .k{font:500 15px Unbounded,sans-serif;color:var(--teal)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);padding-block:32px;border-top:1px solid var(--line);align-items:center}
+.n{font:500 14px Unbounded,sans-serif;color:var(--coral)}
+.st{display:inline-block;font-size:13px;border-radius:99px;padding:1px 10px;margin-left:10px;vertical-align:1px}
+.st.b{background:var(--teal);color:var(--bg)}.st.p{border:1px solid var(--teal);color:var(--teal)}.st.d{border:1px dashed var(--mute);color:var(--mute)}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:18px}
+.cap{font-size:13px;color:var(--mute);margin:10px 0 0}
+.code{font:14px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:9em}
+.code .k{color:var(--lime)}.code .d{color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chips span{font-size:13px;border-radius:99px;padding:2px 10px;border:1px solid var(--line);color:var(--mute)}
+.chips .on{border-color:var(--teal);color:var(--ink)}
+.tag{display:inline-block;font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:2px 10px;margin:4px 6px 0 0}
+.readout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px;margin-top:14px}
+.readout b{display:block;font:500 18px Unbounded,sans-serif;white-space:nowrap}
+.readout span{font-size:13px;color:var(--mute)}
+.goal{background:var(--bg3)}
+.goal h2{max-width:22ch}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,4vw,56px);align-items:start}
+.row{display:grid;grid-template-columns:11.5em minmax(0,1fr) 5em 4em;gap:10px;align-items:center;font-size:14px;padding:7px 0;border-bottom:1px solid var(--line)}
+.row .bar{display:block;height:12px;border-radius:2px;background:var(--coral)}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row.h{color:var(--mute);font-size:13px}
+.brand{position:absolute;top:calc(env(safe-area-inset-top,0px) + 24px);left:max(5vw,16px,env(safe-area-inset-left,0px));z-index:2;display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none}
+.brand img{width:92px;height:92px;border-radius:50%;border:2px solid var(--teal);box-shadow:0 0 0 5px rgba(167,139,250,.18);display:block;object-fit:cover}
+.brand span{font:500 14px Unbounded,sans-serif;color:var(--ink);white-space:nowrap}
+.stage.wide{grid-template-columns:minmax(0,1fr)}
+.stage.wide>div:first-child{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 56px}
+@media(max-width:860px){.stage.wide>div:first-child{display:block}}
+footer{border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center}
+@media(max-width:860px){.stage,.res,.part{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:8.5em minmax(0,1fr) 4.6em 3.6em;font-size:13px}.hero::after{background:linear-gradient(0deg,var(--bg) 0%,rgba(18,10,31,.88) 55%,rgba(18,10,31,.35) 100%)}}
+@media(max-width:640px){#arch{min-height:600px}#src{min-height:470px!important}}
+</style>
+</head>
+<body>
+
+<section class="hero band"><div id="land" aria-hidden="true"></div><div class="wrap">
+  <h1>A trading system that learns to build its own strategies</h1>
+  <p class="lede">It collects trading ideas from anywhere people publish them, maps where each trade is likely to go, tries hard to break every strategy, and only trades what survives, behind AI guardrails. Then it learns from every result.</p>
+  <p class="by">Personal project by Chetan Joshi · built with Claude</p>
+  <div class="figs">
+    <div><b>308</b><span>strategies extracted by AI</span></div>
+    <div><b>12.3M</b><span>5-minute price bars</span></div>
+    <div><b>2,542</b><span>backtests</span></div>
+    <div><b>7.2M</b><span>simulated trades</span></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:24px"><div class="wrap">
+  <h2>How an idea becomes a trade</h2>
+  <div class="fig" id="arch" aria-label="Animated architecture: ideas pass research, testing and guardrails before trading; results loop back"></div>
+  <div class="legend"><span><i style="background:var(--teal)"></i>Built</span><span><i style="border:2px solid var(--teal)"></i>In progress</span><span><i style="border:2px dashed var(--mute)"></i>Designed, next to build</span><span>Each dot is a strategy. Most are thrown out on the way, which is the point.</span></div>
+</div></section>
+
+<div class="band" style="padding-block:0"><div class="wrap">
+
+<div class="part"><div><span class="k">1</span><h2>Strategy research</h2></div><p>Turn loosely described ideas into exact entry rules, then work out exits from how past trades actually moved.</p></div>
+
+<div class="stage wide"><div><div><span class="n">1a Entry rules</span><span class="st b">Built</span><h3>Collect ideas from anywhere, convert them to code</h3>
+  </div><div><p>The system pulls strategies from YouTube transcripts, Reddit, research papers and any other place people post them. Claude rewrites each one as exact equations (1 = buy, −1 = sell, 0 = hold), and a resolver rejects any rule that names data the engine can't compute, so nothing the AI invents reaches testing.</p>
+  <p>Running now on YouTube: 1,316 videos searched, 308 strategies extracted, 45 converted to runnable code. Reddit and research papers are the next sources.</p>
+  <span class="tag">Claude Haiku: extraction</span><span class="tag">Claude Sonnet: code</span><span class="tag">YouTube Data API</span></div>
+  </div>
+  <div class="panel"><div class="fig" id="src" style="min-height:330px" aria-label="Animated: trading ideas from YouTube, Reddit, research papers and elsewhere flow into an LLM and come out as exact equations"></div><p class="cap">Illustrative. The rules follow the system's real equation format.</p></div></div>
+
+<div class="stage"><div><span class="n">1b Exit map</span><span class="st p">In progress</span><h3>Stack every past trade to see where price goes</h3>
+  <p>Every historical trade of a strategy is laid on one grid from its entry: price level against time since entry. Stacked together they become a probability heat map of where price tends to travel and when. Targets and exits are set where the odds are, not at round numbers. MAE and MFE (how far each trade went against and for you) set the stop.</p>
+  <span class="tag">MAE / MFE</span><span class="tag">Probability heat map</span><span class="tag">Per strategy, per stock</span></div>
+  <div class="panel"><div class="fig" id="hm" style="min-height:360px"></div></div></div>
+
+<div class="part"><div><span class="k">2</span><h2>Rigorous testing: try to break it</h2></div><p>A strategy earns real money only after it survives four attempts to prove it's luck.</p></div>
+
+<div class="stage"><div><span class="n">2a Backtest + regime match</span><span class="st b">Built</span><h3>11 years, 62 stocks, every regime</h3>
+  <p>5-minute candles for 62 NSE stocks from Feb 2015 to Apr 2026 (12.27M bars) with 104 indicators per bar. Every bar is labelled as one of six market regimes, so each strategy's results are split by the conditions it traded in. Entries fill at the next candle's open, stops and targets inside the bar, all positions close by 3:15 PM, and every trade pays 0.10% in costs.</p>
+  <span class="tag">2,542 runs</span><span class="tag">7,214,132 trades</span><span class="tag">6 regimes</span></div>
+  <div class="panel"><div class="fig" id="bt" style="min-height:290px"></div>
+  <div class="readout"><div><b id="rg">–</b><span>regime</span></div><div><b id="nt">0</b><span>trades</span></div><div><b id="pl">0.00%</b><span>net after costs</span></div></div>
+  <p class="cap">Simulated price with an EMA-crossover rule, for illustration.</p></div></div>
+
+<div class="stage"><div><span class="n">2b Monte Carlo</span><span class="st d">Designed</span><h3>Resample the trades thousands of times</h3>
+  <p>One backtest is one lucky or unlucky draw. Monte Carlo rebuilds the history thousands of times by drawing trades at random from the real trade list, which shows the realistic range of outcomes and the worst drawdown to expect. If a meaningful share of those runs end in a loss, the edge is too thin to trust.</p>
+  <span class="tag">Order risk</span><span class="tag">Worst-case drawdown</span></div>
+  <div class="panel"><div class="fig" id="mc" style="min-height:280px"></div><p class="cap">Illustrative: 60 resampled runs of the same trade list.</p></div></div>
+
+<div class="stage"><div><span class="n">2c Mutations</span><span class="st d">Designed</span><h3>If only the original works, there's no edge</h3>
+  <p>Every strategy that passes the backtest is mutated: its parameters are nudged (RSI 14 becomes 12, 13, 15, 16; thresholds shift) to create dozens of variations, and each one is tested again. A real edge sits on a broad plateau where nearby variations also make money. A lone spike, where only the exact original works, means the result was fitted to noise. The system trades from the centre of the plateau, not the peak.</p>
+  <span class="tag">Parameter sweeps</span><span class="tag">Robustness surface</span></div>
+  <div class="panel"><div class="fig" id="mu" style="min-height:340px"></div><p class="cap">Illustrative performance surface across two parameters. Dots are mutations: lime made money, coral didn't.</p></div></div>
+
+<div class="stage"><div><span class="n">2d Paper trade</span><span class="st d">Designed</span><h3>Real market, fake money</h3>
+  <p>Survivors trade live prices through the Zerodha Kite API with simulated fills. They move to real money only when paper results match what the backtest predicted.</p>
+  <span class="tag">Zerodha Kite Connect</span></div>
+  <div class="panel"><div class="fig" id="pp" style="min-height:240px"></div><p class="cap">Illustrative order log.</p></div></div>
+
+<div class="part"><div><span class="k">3</span><h2>Guardrails</h2></div><p>Maths-based prediction assumes normal conditions. These stop it trading when that assumption breaks.</p></div>
+
+<div class="stage"><div><span class="n">3a News check</span><span class="st d">Designed</span><h3>Unusual news switches the whole system off</h3>
+  <p>An AI agent watches X, Reddit, other social platforms and major news sites for every stock the system trades. It tracks how much is being said about each company against its own historical average. When the volume jumps well above normal, the entire system switches off: news is an anomaly that price-pattern maths can't predict.</p>
+  <span class="tag">AI agent</span><span class="tag">X · Reddit · news portals</span><span class="tag">Kill switch</span></div>
+  <div class="panel"><div class="fig" id="nw" style="min-height:270px"></div><p class="cap">Illustrative mention counts for one stock.</p></div></div>
+
+<div class="stage"><div><span class="n">3b Position sizing</span><span class="st d">Designed</span><h3>Same small risk per trade, and a daily stop</h3>
+  <p>Quantity comes from the stop distance, not a fixed share count: a wide stop means fewer shares, a tight stop means more, so each trade can lose at most the same fixed amount. Losses for the day are also capped: once they hit the daily limit, the whole system switches off until the next session.</p>
+  <span class="tag">Fixed risk per trade</span></div>
+  <div class="panel"><div class="fig" id="sz" style="min-height:290px"></div><p class="cap">Example values.</p></div></div>
+
+<div class="part"><div><span class="k">4 → 5</span><h2>Live trade, then learn</h2></div><p>Real orders through the broker, and every result goes back into research.</p></div>
+
+<div class="stage"><div><span class="n">4 Live trade</span><span class="st d">Designed</span><h3>Real orders, same rules</h3>
+  <p>Strategies that pass every test and guardrail trade with real money through Zerodha Kite, using the exits from the heat map and the size from the risk rule.</p>
+  <span class="tag">Zerodha Kite Connect</span></div>
+  <div class="panel"><div class="fig" id="lv" style="min-height:240px"></div><p class="cap">Illustrative order log.</p></div></div>
+
+<div class="stage"><div><span class="n">5 Learn</span><span class="st d">Designed</span><h3>From testing strategies to inventing them</h3>
+  <p>Every trade is compared with what testing predicted. Over time the system learns what winning strategies have in common (which conditions, which signals, which exits) and uses that to write new candidate strategies itself, which then go through the same research and testing.</p>
+  <span class="tag">Feedback loop</span><span class="tag">AI-generated strategies</span></div>
+  <div class="panel"><div class="fig" id="ln" style="min-height:260px"></div></div></div>
+
+</div></div>
+
+<section class="band goal" style="margin-top:40px"><div class="wrap res">
+  <div>
+    <h2>Why it has to be this strict</h2>
+    <p class="lede">In the backtests so far, only 338 of 2,542 strategy-and-stock pairs (13%) made money after costs, and the average trade lost money in every one of the six regimes.</p>
+    <p>Most published strategies don't survive real costs. That is why every stage after research is built to reject strategies, and why the end goal is a system that writes better ones itself. A few outlier results look too good to be true and are being audited before they count.</p>
+  </div>
+  <div>
+    <div class="row h"><span>Daily regime</span><span>Average net return per trade</span><span class="v">Net</span><span class="v">Win</span></div>
+    <div id="rows"></div>
+    <p class="cap">From the backtest_trades table (7.1M trades with a regime label).</p>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <div><h3>Chetan Joshi</h3><p style="margin:0">Senior Business Operations Analyst at PhonePe. Built with Claude (AI-assisted development) in Python and PostgreSQL.</p></div>
+  <div><a href="https://www.linkedin.com/in/chetanjoshi01/">linkedin.com/in/chetanjoshi01</a><br><span class="cap">chetanjoshisfo@gmail.com</span></div>
+</div></footer>
+
+<script>
+{
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C={ink:cv('--ink'),mute:cv('--mute'),teal:cv('--teal'),coral:cv('--coral'),lime:cv('--lime'),line:cv('--line'),bg:cv('--bg'),bg2:cv('--bg2')};
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const F=(s,w)=>(w||400)+' '+s+'px Inter,sans-serif';
+const txt=(x,s,X,Y,col,f,al)=>{x.fillStyle=col;x.font=f;x.textAlign=al||'left';x.fillText(s,X,Y)};
+function anim(id,draw,still){const el=document.getElementById(id),c=document.createElement('canvas');el.appendChild(c);const x=c.getContext('2d');let W=0,H=0,vis=true,t0=performance.now(),t=still??6;
+  const fit=()=>{const r=el.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);if(RM){x.clearRect(0,0,W,H);draw(x,W,H,t)}};
+  new ResizeObserver(fit).observe(el);fit();
+  new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(el);
+  if(RM)return;const loop=now=>{if(vis){t=Math.max(0,(now-t0)/1000);x.clearRect(0,0,W,H);draw(x,W,H,t)}requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+const hexA=(h,a)=>{const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`};
+
+/* ---------- surface helper (hero + mutations) ---------- */
+function surface(x,W,H,N,zf,o){const {cx,cy,sx,sy,sz,col,alpha,lw}=o;const P=(i,j)=>{const u=i/(N-1)-.5,v=j/(N-1)-.5,z=zf(u,v);return[cx+(u-v)*sx,cy+(u+v)*sy-z*sz,z]};
+  x.lineWidth=lw||1;for(let i=0;i<N;i++){for(const dir of[0,1]){x.beginPath();for(let j=0;j<N;j++){const[a,b]=dir?P(j,i):P(i,j);j?x.lineTo(a,b):x.moveTo(a,b)}const z=dir?zf(-.5+i/(N-1),0):zf(0,-.5+i/(N-1));x.strokeStyle=col(z,i/(N-1));x.globalAlpha=alpha;x.stroke()}}x.globalAlpha=1;return P}
+
+/* ---------- hero landscape ---------- */
+anim('land',(x,W,H,t)=>{const narrow=W<860;const N=narrow?26:40;
+  const zf=(u,v)=>.55*Math.exp(-((u-.12)**2+(v+.05)**2)*9)+.28*Math.sin(u*7+t*.35)*Math.cos(v*6-t*.25)+.18*Math.exp(-((u+.3)**2+(v-.28)**2)*30)-.25*Math.exp(-((u+.25)**2+(v+.3)**2)*12);
+  surface(x,W,H,N,zf,{cx:narrow?W*.5:W*.66,cy:narrow?H*.32:H*.5,sx:narrow?W*.95:W*.62,sy:narrow?H*.22:H*.3,sz:narrow?H*.32:H*.42,alpha:.55,lw:1,col:(z)=>z>.35?C.lime:C.teal});
+  /* a point searching the landscape for the plateau */
+  const u=.12+.18*Math.cos(t*.4),v=-.05+.14*Math.sin(t*.53),z=zf(u,v);const cx=narrow?W*.5:W*.66,cy=narrow?H*.32:H*.5,sx=narrow?W*.95:W*.62,sy=narrow?H*.22:H*.3,sz=narrow?H*.32:H*.42;
+  const X=cx+(u-v)*sx,Y=cy+(u+v)*sy-z*sz;x.fillStyle=C.coral;x.beginPath();x.arc(X,Y,6,0,7);x.fill();x.strokeStyle=C.coral;x.globalAlpha=.4;x.beginPath();x.arc(X,Y,14+4*Math.sin(t*3),0,7);x.stroke();x.globalAlpha=1},3);
+
+/* ---------- architecture route ---------- */
+const S=[['Entry rules','b'],['Exit map','p'],['Backtest + regime','b'],['Monte Carlo','d'],['Mutations','d'],['Paper trade','d'],['News check','d'],['Position sizing','d'],['Live trade','d'],['Learn','d']];
+const GR=[[0,1,'Research'],[2,5,'Try to break it'],[6,7,'Guardrails'],[8,8,'Live'],[9,9,'Learn']];
+const keep=[.5,1,.45,.7,.5,.85,1,1,1,1];let dots=[],lastSpawn=0;
+anim('arch',(x,W,H,t)=>{const v=W<640,n=S.length,P=S.map((s,i)=>v?{x:32,y:50+i*(H-90)/(n-1)}:{x:40+i*(W-80)/(n-1),y:H*.5});
+  GR.forEach(([a,b,l])=>{if(v){const X=W-14;x.strokeStyle=C.mute;x.lineWidth=1.5;x.beginPath();x.moveTo(X-6,P[a].y-14);x.lineTo(X,P[a].y-14);x.lineTo(X,P[b].y+14);x.lineTo(X-6,P[b].y+14);x.stroke();txt(x,l,X-12,(P[a].y+P[b].y)/2+4,C.mute,F(13,500),'right')}
+    else{const Y=30;x.strokeStyle=C.mute;x.lineWidth=1.5;x.beginPath();x.moveTo(P[a].x-16,Y+6);x.lineTo(P[a].x-16,Y);x.lineTo(P[b].x+16,Y);x.lineTo(P[b].x+16,Y+6);x.stroke();txt(x,l,(P[a].x+P[b].x)/2,Y-8,C.mute,F(13,500),'center')}});
+  x.setLineDash([4,5]);x.strokeStyle=C.teal;x.lineWidth=1.5;x.beginPath();if(v){x.moveTo(P[9].x-10,P[9].y);x.bezierCurveTo(6,P[9].y,6,P[0].y,P[0].x-10,P[0].y)}else{const yb=H-24;x.moveTo(P[9].x,P[9].y+10);x.bezierCurveTo(P[9].x,yb,P[0].x,yb,P[0].x,P[0].y+10)}x.stroke();x.setLineDash([]);
+  if(!v)txt(x,'learning feeds new strategies back into research',(P[0].x+P[9].x)/2,H-6,C.teal,F(13),'center');
+  x.strokeStyle=C.line;x.lineWidth=2;x.beginPath();P.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y));x.stroke();
+  const ph6=t%5,offN=Math.floor(t/5)%2===0&&ph6>2.4&&ph6<4.6,offS=Math.floor(t/5)%2===1&&ph6>2.4&&ph6<4.6,off=offN||offS,offAt=offN?6:7;
+  if(!RM&&t-lastSpawn>.12&&dots.length<170){dots.push({u:0,o:rnd()*2-1,sp:.055+rnd()*.03,alive:1,f:1,st:0});lastSpawn=t}
+  if(RM&&!dots.length)for(let i=0;i<110;i++)dots.push({u:rnd()*(n-1),o:rnd()*2-1,sp:0,alive:1,f:1,st:99});
+  for(const d of dots){const nx=Math.floor(d.u)+1;if(!RM){if(!(off&&nx>=offAt))d.u+=d.sp/60*(n-1)*.9;else d.u=Math.min(d.u,Math.max(Math.floor(d.u),offAt-.15))}
+    const s=Math.floor(d.u);if(s>d.st){d.st=s;if(rnd()>keep[s-1])d.alive=0}if(!d.alive)d.f-=.03;
+    const i=Math.min(s,n-2),lt=d.u-i,a=P[i],b=P[i+1];const px=a.x+(b.x-a.x)*lt+(v?d.o*7:0),py=a.y+(b.y-a.y)*lt+(v?0:d.o*7);
+    x.globalAlpha=Math.max(0,d.f);x.fillStyle=d.alive?(s>=6?C.lime:C.ink):C.coral;x.beginPath();x.arc(px,py,2.2,0,7);x.fill()}
+  x.globalAlpha=1;if(!RM)dots=dots.filter(d=>d.u<n-1&&d.f>0);
+  P.forEach((p,i)=>{const s=S[i][1],hot=(offN&&i===6)||(offS&&i===7),r=hot?11:8;x.lineWidth=2;
+    if(s==='b'){x.fillStyle=C.teal;x.beginPath();x.arc(p.x,p.y,r,0,7);x.fill()}else{x.fillStyle=C.bg;x.strokeStyle=s==='p'?C.teal:C.mute;if(s==='d')x.setLineDash([3,3]);x.beginPath();x.arc(p.x,p.y,r,0,7);x.fill();x.stroke();x.setLineDash([]);if(s==='p'){x.fillStyle=C.teal;x.beginPath();x.arc(p.x,p.y,r,Math.PI/2,Math.PI*1.5);x.fill()}}
+    if(hot){x.strokeStyle=C.coral;x.beginPath();x.arc(p.x,p.y,r+5,0,7);x.stroke()}
+    if(v){txt(x,S[i][0],p.x+20,p.y+5,C.ink,F(14,500));if(hot)txt(x,'SYSTEM OFF',p.x+20,p.y+22,C.coral,F(12,600))}
+    else{const up=i%2===0,w=S[i][0].split(' '),l1=w[0],l2=w.slice(1).join(' '),Y=up?p.y-20:p.y+30;txt(x,l1,p.x,up?Y-16:Y,C.ink,F(13,500),'center');if(l2)txt(x,l2,p.x,up?Y:Y+16,C.ink,F(13,500),'center');if(hot)txt(x,'SYSTEM OFF',p.x,up?p.y+30:p.y-22,C.coral,F(12,600),'center')}});
+},20);
+
+/* ---------- 1a entry: sources -> LLM -> equation (minimal) ---------- */
+const SRC=[
+ {name:'YouTube',q:'"buy when RSI crosses back above 30 and price is over the 200 EMA"',eq:[['entry_long',':'],['RSI(14) > 30'],['AND Close > EMA(200)'],['= 1']]},
+ {name:'Reddit',q:'"short the break of the first 30-min low on above-average volume"',eq:[['entry_short',':'],['Close < OR_Low(30m)'],['AND Volume > SMA_Vol(20)'],['= -1']]},
+ {name:'Research papers',q:'"go long when price closes below the lower band and RSI(2) is under 10"',eq:[['entry_long',':'],['Close < BB_lower(20,2)'],['AND RSI(2) < 10'],['= 1']]},
+ {name:'Anywhere else',q:'"9 EMA over 21 EMA with Supertrend green, take the long"',eq:[['entry_long',':'],['EMA(9) > EMA(21)'],['AND Supertrend(10,3) = up'],['= 1']]}];
+const icon=(x,i,X,Y,col)=>{x.strokeStyle=col;x.lineWidth=1.5;x.beginPath();
+  if(i===0){x.roundRect(X,Y,20,14,3);x.stroke();x.beginPath();x.moveTo(X+8,Y+4);x.lineTo(X+13,Y+7);x.lineTo(X+8,Y+10);x.closePath();x.fillStyle=col;x.fill()}
+  if(i===1){x.roundRect(X,Y,20,13,4);x.moveTo(X+5,Y+13);x.lineTo(X+4,Y+18);x.lineTo(X+9,Y+13);x.stroke()}
+  if(i===2){x.moveTo(X+3,Y-2);x.lineTo(X+13,Y-2);x.lineTo(X+17,Y+2);x.lineTo(X+17,Y+16);x.lineTo(X+3,Y+16);x.closePath();x.stroke();x.beginPath();for(let l=0;l<3;l++){x.moveTo(X+6,Y+5+l*4);x.lineTo(X+14,Y+5+l*4)}x.stroke()}
+  if(i===3){x.arc(X+10,Y+7,8,0,7);x.stroke();x.beginPath();x.ellipse(X+10,Y+7,3.5,8,0,0,7);x.moveTo(X+2,Y+7);x.lineTo(X+18,Y+7);x.stroke()}};
+const clip=(x,s,w)=>{if(x.measureText(s).width<=w)return s;while(s.length>3&&x.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'};
+anim('src',(x,W,H,t)=>{const v=W<600,cyc=5.2,k=RM?0:Math.floor(t/cyc)%4,ph=RM?5:t%cyc,read=Math.min(1,ph/1.1),flow=ph>.3&&ph<1.9,typed=Math.max(0,(ph-1.5)*32);
+  let rows,core,eqX,eqY,eqW;
+  if(!v){const lw=W*.42,rh=H/4;rows=SRC.map((s,i)=>({x:0,y:i*rh,w:lw,h:rh}));core={x:W*.555,y:H/2,r:38};eqX=W*.66;eqY=H/2-62;eqW=W-eqX}
+  else{const rh=54;rows=SRC.map((s,i)=>({x:0,y:i*rh,w:W,h:rh}));core={x:W/2,y:4*rh+64,r:32};eqX=8;eqY=4*rh+128;eqW=W-16}
+  /* source rows */
+  rows.forEach((r,i)=>{const on=i===k,cy=r.y+r.h/2;x.strokeStyle=C.line;x.lineWidth=1;x.beginPath();x.moveTo(r.x,r.y+r.h-.5);x.lineTo(r.x+r.w,r.y+r.h-.5);x.stroke();
+    if(on){x.fillStyle=C.teal;x.fillRect(r.x,r.y+10,2,r.h-20)}
+    icon(x,i,r.x+14,cy-(v?14:18),on?C.teal:C.mute);
+    txt(x,SRC[i].name,r.x+46,cy-(v?6:8),on?C.ink:C.mute,F(14,on?600:500));
+    x.font=F(13);const q=SRC[i].q,shown=on?q.slice(0,Math.ceil(q.length*read)):q;x.globalAlpha=on?1:.45;txt(x,clip(x,shown,r.w-60),r.x+46,cy+(v?12:14),C.mute,F(13));x.globalAlpha=1});
+  /* connectors: hairlines from every row, a bright stream from the active one */
+  const from=r=>v?[r.x+r.w*.5,r.y+r.h]:[r.x+r.w,r.y+r.h/2];
+  const to=v?[core.x,core.y-core.r]:[core.x-core.r,core.y];
+  const curve=(a,p)=>{const P1=v?[a[0],a[1]+40]:[a[0]+50,a[1]],P2=v?[to[0],to[1]-40]:[to[0]-60,to[1]],q=1-p;return[0,1].map(d=>q*q*q*a[d]+3*q*q*p*P1[d]+3*q*p*p*P2[d]+p*p*p*to[d])};
+  if(!v)rows.forEach((r,i)=>{const a=from(r);x.strokeStyle=hexA(C.teal,i===k?.45:.12);x.lineWidth=1;x.beginPath();for(let s=0;s<=24;s++){const[X,Y]=curve(a,s/24);s?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()});
+  if(flow){const a=v?[W/2,rows[3].y+rows[3].h]:from(rows[k]);for(let j=0;j<16;j++){const p=((ph-.3)/1.4-j*.04);if(p<0||p>1)continue;const[X,Y]=curve(a,p);x.fillStyle=hexA(C.teal,1-j*.05);x.beginPath();x.arc(X,Y,2.2-j*.08,0,7);x.fill()}}
+  /* LLM core: thin ring, two orbiting arcs */
+  const spin=RM?0:t*(flow?2.4:.7);x.strokeStyle=C.line;x.lineWidth=1;x.beginPath();x.arc(core.x,core.y,core.r,0,7);x.stroke();
+  x.lineWidth=2;x.strokeStyle=C.teal;x.beginPath();x.arc(core.x,core.y,core.r,spin,spin+1.4);x.stroke();x.strokeStyle=C.lime;x.beginPath();x.arc(core.x,core.y,core.r+7,-spin*.8,-spin*.8+.7);x.stroke();
+  txt(x,'LLM',core.x,core.y+2,C.ink,F(15,600),'center');txt(x,'Claude',core.x,core.y+18,C.mute,F(12),'center');
+  /* out-line to the rule */
+  x.strokeStyle=hexA(C.teal,.6);x.lineWidth=1;x.beginPath();if(v){x.moveTo(core.x,core.y+core.r+8);x.lineTo(core.x,eqY-18)}else{x.moveTo(core.x+core.r+10,core.y);x.lineTo(eqX-14,core.y)}x.stroke();
+  /* equation */
+  txt(x,'rule',eqX,eqY-4,C.mute,F(12,600));if(ph<1.5)txt(x,'reading '+SRC[k].name.toLowerCase()+'…',eqX,eqY+20,C.teal,F(14,500));
+  const fs=v?14:Math.max(14,Math.min(17,eqW/17)),lh=fs*1.7,mono=w=>`${w||400} ${fs}px ui-monospace,SFMono-Regular,Menlo,monospace`;let used=0;
+  const lines=SRC[k].eq.map(a=>a.join(''));const total=lines.join('').length;
+  lines.forEach((ln,j)=>{const n=Math.max(0,Math.min(ln.length,Math.floor(typed)-used));used+=ln.length;if(!n)return;const s=ln.slice(0,n),X=eqX+(j>0&&j<lines.length-1?16:0),Y=eqY+20+j*lh;x.textAlign='left';
+    if(j===0){x.font=mono();x.fillStyle=C.mute;x.fillText(s,X,Y);return}
+    if(j===lines.length-1){x.font=mono(700);x.fillStyle=C.lime;x.fillText(s,X,Y);return}
+    let cx=X;s.split(/(\s+|AND|[<>=]|\d+(?:\.\d+)?)/).filter(Boolean).forEach(tk=>{x.font=mono(/^AND$/.test(tk)?600:400);x.fillStyle=/^AND$|^[<>=]$/.test(tk)?C.teal:/^\d/.test(tk)?C.lime:C.ink;x.fillText(tk,cx,Y);cx+=x.measureText(tk).width})});
+  const done=typed>=total;if(!done&&ph>1.5&&Math.floor(t*2)%2===0){const ln=Math.min(lines.length-1,lines.findIndex((_,j)=>lines.slice(0,j+1).join('').length>=typed));x.fillStyle=C.teal;x.fillRect(eqX+ (ln>0&&ln<lines.length-1?16:0)+x.measureText(lines[ln].slice(0,Math.max(0,Math.floor(typed)-lines.slice(0,ln).join('').length))).width+2,eqY+20+ln*lh-fs+2,2,fs)}
+  if(done){const y=eqY+20+lines.length*lh;x.strokeStyle=C.line;x.beginPath();x.moveTo(eqX,y-6);x.lineTo(eqX+Math.min(eqW-10,240),y-6);x.stroke();txt(x,'✓ every indicator exists  →  runnable code',eqX,y+14,C.lime,F(13,500))}
+},0);
+
+/* ---------- 1b exit heat map (CJ's "Multiple Trades" sheet) ---------- */
+const LV=[147,146,145,144,143,142,141,140,139,138,137,136,135,134,133,132,131,130,129,128,127,126,125,124,123,120];
+const TM=['9:45','10:00','10:15','10:30','10:45','11:00','11:15','11:30','11:45','12:00','12:15','12:30','12:45','13:00','13:15','13:30','13:45','14:00','14:15','14:30'];
+const HM=`0,0,0,0,0,0,0,0,0,0,0,1,6,6,0,0,0,0,0,0|0,0,0,0,0,0,0,0,0,0,0,2,1,1,0,0,0,0,0,0|0,0,0,0,0,0,0,0,0,0,1,6,2,2,0,0,0,0,0,0|0,0,0,0,0,0,0,0,0,0,1,9,6,6,0,0,0,0,0,0|0,0,0,0,0,0,0,0,0,1,2,10,9,9,0,0,0,0,0,0|0,0,0,0,0,0,0,0,0,1,6,2,8,6,0,0,0,0,0,0|0,0,0,0,0,0,0,0,0,2,9,1,2,2,0,0,0,0,0,0|0,0,0,0,0,0,0,0,0,6,10,1,1,1,0,0,0,0,0,0|0,0,0,0,0,0,0,0,0,9,2,0,1,1,0,0,0,0,0,0|0,0,0,0,0,0,0,0,1,10,1,12,12,3,0,0,0,0,0,0|0,0,0,0,0,0,0,1,1,2,1,10,12,9,0,0,0,0,0,0|0,0,0,0,0,0,1,1,2,1,19,9,10,12,0,0,0,0,0,0|0,0,0,0,0,0,1,2,6,1,12,6,9,10,0,0,0,0,0,0|0,0,0,0,0,0,2,6,9,22,10,2,6,9,0,0,0,0,0,0|0,0,0,0,0,0,6,9,10,12,9,1,2,6,0,0,0,0,0,0|0,0,0,0,0,1,9,10,25,10,6,1,1,2,0,0,0,0,0,0|0,0,0,0,0,1,10,28,12,9,2,1,1,1,0,0,0,0,0,0|0,0,0,0,0,3,31,12,10,6,1,1,1,1,0,0,0,0,0,0|0,0,0,0,2,7,12,10,9,2,1,12,1,1,0,0,0,0,0,0|0,0,3,0,3,15,10,9,6,1,1,4,12,1,0,0,0,0,0,0|0,0,6,1,7,19,9,6,2,1,1,3,4,4,0,0,0,0,0,0|0,2,11,5,15,35,6,2,1,1,12,9,3,4,0,0,0,0,0,0|0,7,17,12,19,9,2,1,1,1,9,7,9,3,0,0,0,0,0,0|0,23,49,15,39,6,1,1,0,12,7,0,7,9,0,0,0,0,0,0|0,56,9,44,9,3,1,0,0,0,1,0,0,7,0,0,0,0,0,0|0,12,6,21,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0`.split('|').map(r=>r.split(',').map(Number));
+const MX=Math.max(...HM.flat()),TOT=HM.flat().reduce((a,b)=>a+b,0);
+const ROWSUM=HM.map(r=>r.reduce((a,b)=>a+b,0));const REACH=LV.map((_,i)=>ROWSUM.slice(0,i+1).reduce((a,b)=>a+b,0)/TOT);/* share of observations at or above this level */
+const TGT=LV.findIndex((_,i)=>REACH[i]>=.5);
+anim('hm',(x,W,H,t)=>{const lw=34,rw=Math.min(120,W*.24),bh=22,gw=W-lw-rw-8,gh=H-bh-26,cw=gw/TM.length,ch=gh/LV.length;
+  const p=RM?1:Math.min(1,(t%11)/7);/* trades stacking up */
+  txt(x,'price',0,10,C.mute,F(12));
+  LV.forEach((lv,i)=>{if(i%3===0||lv===120)txt(x,String(lv),lw-6,26+i*ch+ch*.7,lv===120?C.coral:C.mute,F(12),'right');
+    HM[i].forEach((v,j)=>{const k=Math.round(v*p);const a=k/MX;x.fillStyle=k?`rgba(167,139,250,${.12+Math.sqrt(a)*.88})`:'rgba(53,39,79,.5)';if(k&&a>.45)x.fillStyle=`rgba(200,241,105,${.5+a*.5})`;x.fillRect(lw+j*cw+1,18+i*ch+1,cw-2,ch-2)})});
+  const stp=W<500?8:4;TM.forEach((tm,j)=>{if(j%stp===0&&j<17)txt(x,tm,lw+j*cw,H-8,C.mute,F(12))});
+  txt(x,'time →',lw+gw,H-8,C.mute,F(12),'right');
+  /* entry marker */
+  x.fillStyle=C.coral;x.fillRect(lw,18+(LV.length-1)*ch+1,cw-2,ch-2);
+  /* reach-probability bars */
+  const bx=lw+gw+12;txt(x,'chance price',bx,10,C.mute,F(12));
+  LV.forEach((lv,i)=>{const w=REACH[i]*(rw-40)*p;x.fillStyle=i===TGT?C.lime:C.teal;x.globalAlpha=i===TGT?1:.55;x.fillRect(bx,18+i*ch+2,w,ch-4);x.globalAlpha=1;if(i===TGT||i%4===0)txt(x,Math.round(REACH[i]*100*p)+'%',bx+w+4,18+i*ch+ch*.75,i===TGT?C.lime:C.mute,F(12,i===TGT?600:400))});
+  if(p>.95){const y=18+TGT*ch+ch/2;x.setLineDash([4,4]);x.strokeStyle=C.lime;x.lineWidth=1.5;x.beginPath();x.moveTo(lw,y);x.lineTo(bx-4,y);x.stroke();x.setLineDash([]);
+    x.fillStyle=C.bg;x.fillRect(lw+2,y-24,Math.min(gw,190),20);txt(x,'target '+LV[TGT]+': 50% of trades get here',lw+6,y-9,C.lime,F(13,600))}},99);
+
+/* ---------- 2a backtest ---------- */
+{const el=document.getElementById('bt'),c=document.createElement('canvas');el.appendChild(c);const x=c.getContext('2d');let W,H;
+ let price=1000,bars=[],e9=null,e21=null,pos=null,trades=0,pnl=0,marks=[],drift=0,vol=.004,regI=0,regLeft=0;
+ const REG=['Up, low vol','Up, high vol','Sideways, low','Sideways, high','Down, low vol','Down, high vol'];
+ const nb=()=>{if(--regLeft<=0){regI=Math.floor(rnd()*6);regLeft=40+Math.floor(rnd()*40);drift=[.0009,.0011,0,0,-.0009,-.0011][regI];vol=[.0035,.008,.003,.0075,.0035,.008][regI]}
+  const o=price,cl=o*(1+drift+(rnd()-.5)*2*vol),h=Math.max(o,cl)*(1+rnd()*vol*.6),l=Math.min(o,cl)*(1-rnd()*vol*.6);price=cl;e9=e9==null?cl:e9+(cl-e9)*.2;e21=e21==null?cl:e21+(cl-e21)*2/22;
+  const b={o,h,l,c:cl,e9,e21,i:(bars.at(-1)?.i??-1)+1};bars.push(b);if(bars.length>100)bars.shift();
+  if(bars.length>22){const p=bars.at(-2),up=p.e9<=p.e21&&e9>e21,dn=p.e9>=p.e21&&e9<e21;if(!pos&&up){pos=cl;marks.push({i:b.i,y:cl,t:'in'})}else if(pos&&dn){const r=cl/pos-1-.001;pnl+=r;trades++;marks.push({i:b.i,y:cl,t:r>0?'w':'l'});pos=null}}
+  marks=marks.filter(m=>m.i>=bars[0].i);document.getElementById('rg').textContent=REG[regI];document.getElementById('nt').textContent=trades;const pe=document.getElementById('pl');pe.textContent=(pnl>=0?'+':'')+(pnl*100).toFixed(2)+'%';pe.style.color=pnl>=0?C.lime:C.coral};
+ const draw=()=>{if(!W)return;x.clearRect(0,0,W,H);const show=Math.max(30,Math.min(90,Math.floor(W/9))),bs=bars.slice(-show),f=bs[0].i;let lo=Math.min(...bs.map(b=>b.l)),hi=Math.max(...bs.map(b=>b.h));const pd=(hi-lo)*.12||1;lo-=pd;hi+=pd;
+  const L=6,R=W-6,T=8,B=H-26,bw=(R-L)/show,y=v=>B-(v-lo)/(hi-lo)*(B-T);x.strokeStyle=C.line;x.lineWidth=1;for(let k=0;k<4;k++){const yy=T+k*(B-T)/3;x.beginPath();x.moveTo(L,yy);x.lineTo(R,yy);x.stroke()}
+  bs.forEach((b,k)=>{const X=L+k*bw+bw/2,up=b.c>=b.o;x.strokeStyle=x.fillStyle=up?C.ink:C.coral;x.beginPath();x.moveTo(X,y(b.h));x.lineTo(X,y(b.l));x.stroke();const tp=y(Math.max(b.o,b.c)),hh=Math.max(1,Math.abs(y(b.o)-y(b.c)));up?x.strokeRect(X-bw*.32,tp,bw*.64,hh):x.fillRect(X-bw*.32,tp,bw*.64,hh)});
+  [['e9',C.teal],['e21',C.mute]].forEach(([k,col])=>{x.strokeStyle=col;x.lineWidth=2;x.beginPath();bs.forEach((b,j)=>{const X=L+j*bw+bw/2;j?x.lineTo(X,y(b[k])):x.moveTo(X,y(b[k]))});x.stroke()});
+  marks.forEach(m=>{const k=m.i-f;if(k<0)return;const X=L+k*bw+bw/2,Y=y(m.y);x.fillStyle=m.t==='l'?C.coral:C.lime;x.beginPath();if(m.t==='in'){x.moveTo(X,Y+10);x.lineTo(X-6,Y+20);x.lineTo(X+6,Y+20)}else{x.moveTo(X,Y-10);x.lineTo(X-6,Y-20);x.lineTo(X+6,Y-20)}x.fill()});
+  txt(x,'EMA 9',L,H-8,C.teal,F(13));txt(x,'EMA 21',L+54,H-8,C.mute,F(13));txt(x,'▲ entry  ▼ exit',L+122,H-8,C.lime,F(13))};
+ const fit=()=>{const r=el.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);draw()};
+ for(let k=0;k<400;k++)nb();new ResizeObserver(fit).observe(el);fit();if(!RM)setInterval(()=>{nb();draw()},260)}
+
+/* ---------- 2b Monte Carlo ---------- */
+const MT=Array.from({length:120},()=>(rnd()<.42?1.6+rnd()*1.4:-(0.9+rnd()*0.9)));
+const PATHS=Array.from({length:60},(_,k)=>{const a=k?MT.map(()=>MT[Math.floor(rnd()*MT.length)]):MT.slice();let s=0,pk=0,dd=0;return a.map(v=>{s+=v;pk=Math.max(pk,s);dd=Math.min(dd,s-pk);return s}).concat([dd])});
+const finals=PATHS.map(p=>p[p.length-2]).sort((a,b)=>a-b),dds=PATHS.map(p=>p[p.length-1]).sort((a,b)=>a-b);
+anim('mc',(x,W,H,t)=>{const L=8,R=W-150,T=24,B=H-26,n=MT.length;let lo=Math.min(...PATHS.flatMap(p=>p.slice(0,-1))),hi=Math.max(...PATHS.flatMap(p=>p.slice(0,-1)));const y=v=>B-(v-lo)/(hi-lo)*(B-T);
+  const shown=RM?60:Math.min(60,1+Math.floor((t%14)/.18));
+  x.strokeStyle=C.line;x.beginPath();x.moveTo(L,y(0));x.lineTo(R,y(0));x.stroke();
+  for(let k=shown-1;k>=0;k--){const p=PATHS[k];x.strokeStyle=k===0?C.lime:hexA(C.teal,.28);x.lineWidth=k===0?2.4:1;x.beginPath();for(let i=0;i<n;i++){const X=L+i/(n-1)*(R-L),Y=y(p[i]);i?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()}
+  const losing=finals.filter(v=>v<0).length;
+  txt(x,'original order',L,T-8,C.lime,F(13,600));txt(x,shown+' resamples',L+110,T-8,C.teal,F(13));
+  const bx=R+14;txt(x,'final P&L',bx,T+4,C.mute,F(12));txt(x,'worst '+finals[0].toFixed(0)+'%',bx,T+24,C.ink,F(13,500));txt(x,'median '+finals[30].toFixed(0)+'%',bx,T+42,C.ink,F(13,500));
+  txt(x,'5% worst',bx,T+72,C.mute,F(12));txt(x,'drawdown',bx,T+88,C.mute,F(12));txt(x,dds[3].toFixed(0)+'%',bx,T+108,C.coral,F(15,600));
+  txt(x,losing+' of 60 lose',bx,T+140,losing>3?C.coral:C.lime,F(13,600))},0);
+
+/* ---------- 2c mutations: robustness surface ---------- */
+const spike=(u,v)=>1.05*Math.exp(-((u-.05)**2+(v+.02)**2)*120)-.12+.05*Math.sin(u*14)*Math.cos(v*11);
+const plateau=(u,v)=>.62*Math.exp(-(((u-.02)**2)/.06+((v+.02)**2)/.05))+.16*Math.exp(-((u-.05)**2+(v+.02)**2)*40)-.12+.04*Math.sin(u*11)*Math.cos(v*9);
+const MUT=Array.from({length:40},()=>{const r=.06+.16*Math.sqrt(rnd()),a=rnd()*6.283;return[.05+Math.cos(a)*r*.9,-.02+Math.sin(a)*r]});
+anim('mu',(x,W,H,t)=>{const cyc=RM?12:t%16,useP=RM?true:cyc>=8,ph=useP?cyc-8:cyc;const k=Math.min(1,Math.max(0,(ph-.3)/.9));
+  const zf=(u,v)=>useP?spike(u,v)*(1-k)+plateau(u,v)*k:plateau(u,v)*(1-k)+spike(u,v)*k;const Z=useP?plateau:spike;
+  const o={cx:W*.5,cy:W<500?H*.58:H*.48,sx:W*.78,sy:H*.26,sz:H*.42,alpha:.75,lw:1.1,col:z=>z>.18?C.lime:z>0?C.teal:hexA(C.teal,.6)};
+  const P=surface(x,W,H,28,ph>1.2?Z:zf,o);
+  const proj=(u,v)=>{const z=Z(u,v);return[o.cx+(u-v)*o.sx,o.cy+(u+v)*o.sy-z*o.sz,z]};
+  const shown=Math.max(0,Math.min(MUT.length,Math.floor((ph-1.4)/.12)));let good=0;
+  for(let i=0;i<shown;i++){const[u,v]=MUT[i],[X,Y,z]=proj(u,v),ok=z>.1;if(ok)good++;x.fillStyle=ok?C.lime:C.coral;x.beginPath();x.arc(X,Y,3.6,0,7);x.fill()}
+  const [ox,oy]=proj(.05,-.02);x.fillStyle=C.ink;x.beginPath();x.arc(ox,oy,6,0,7);x.fill();x.strokeStyle=C.bg;x.lineWidth=2;x.stroke();txt(x,'original',ox+(W<500?-10:10),oy-10,C.ink,F(13,600),W<500?'right':'left');
+  txt(x,useP?'Broad plateau':'Lone spike',0,18,C.ink,F(15,600));
+  if(shown>0)txt(x,good+' of '+shown+' mutations make money',0,38,C.mute,F(13));
+  if(shown===MUT.length){const ok=good/shown>.6;x.fillStyle=ok?C.lime:C.coral;x.beginPath();x.roundRect(0,H-34,ok?220:236,30,6);x.fill();txt(x,ok?'Real edge: trade the plateau':'No edge: fitted to noise',12,H-14,C.bg,F(14,600))}
+  txt(x,'parameter A →',W-8,H-12,C.mute,F(12),'right');txt(x,'↑ profit',W-8,18,C.mute,F(12),'right')},12);
+
+/* ---------- order logs (paper / live) ---------- */
+const SYM=['RELIANCE','TCS','INFY','HDFCBANK','SBIN','ICICIBANK','TITAN','WIPRO','AXISBANK','LT'];
+function orderLog(id,live){let orders=[],lastO=-9;anim(id,(x,W,H,t)=>{
+  if((!RM&&t-lastO>1.1)||orders.length<2){lastO=t;const n=orders.length<2?6:1;for(let z=0;z<n;z++){const s=SYM[Math.floor(rnd()*SYM.length)],buy=rnd()>.5,q=[5,10,15,20,25][Math.floor(rnd()*5)],p=(500+rnd()*3000).toFixed(2),hh=9+Math.floor(rnd()*6),mm=String(Math.floor(rnd()*60)).padStart(2,'0');orders.unshift({s,buy,q,p,tm:hh+':'+mm,st:live?'FILLED':'SIM FILL'});orders=orders.slice(0,8)}}
+  x.fillStyle=live?C.coral:C.teal;x.beginPath();x.roundRect(0,0,live?136:170,30,6);x.fill();txt(x,live?'Live: real money':'Paper: simulated fills',12,20,C.bg,F(14,600));
+  if(W>460)txt(x,live?'after paper matched the backtest':'until it matches the backtest',W,20,C.mute,F(13),'right');
+  const cols=W<420?[0,.2,.5,.68,.82]:[0,.16,.4,.55,.72];['time','symbol','side','qty','price'].forEach((h,i)=>txt(x,h,cols[i]*W,56,C.mute,F(13)));
+  const rh=Math.max(22,(H-76)/7);orders.forEach((o,r)=>{const y=80+r*rh;if(y>H-4)return;x.globalAlpha=1-r*.1;[o.tm,o.s,o.buy?'BUY':'SELL',o.q,'₹'+o.p].forEach((v,i)=>txt(x,String(v),cols[i]*W,y,i===2?(o.buy?C.lime:C.coral):C.ink,F(13,i===1?500:400)))});x.globalAlpha=1},0)}
+orderLog('pp',false);orderLog('lv',true);
+
+/* ---------- 3a news anomaly ---------- */
+let nb2=[],lastN=-9,offUntil=-1;const AVG=12;
+anim('nw',(x,W,H,t)=>{const L=8,R=W-8,T=44,B=H-26,N=Math.max(18,Math.floor(W/22));
+  if(!nb2.length)for(let i=0;i<N;i++)nb2.push(AVG*(.5+rnd()*.9));
+  if(!RM&&t-lastN>.7){lastN=t;const spikeNow=Math.floor(t/.7)%8===5;const v=spikeNow?AVG*(4.2+rnd()):AVG*(.5+rnd()*.9);nb2.push(v);if(nb2.length>N)nb2.shift();if(v>AVG*3)offUntil=t+3}
+  if(RM&&nb2.length===N){nb2[N-3]=AVG*4.6;offUntil=99}
+  const off=t<offUntil||RM,mx=AVG*5.6,y=v=>B-v/mx*(B-T),bw=(R-L)/N;
+  nb2.forEach((v,i)=>{x.fillStyle=v>AVG*3?C.coral:hexA(C.teal,.75);x.fillRect(L+i*bw+2,y(v),bw-4,B-y(v))});
+  x.strokeStyle=C.mute;x.setLineDash([2,3]);x.beginPath();x.moveTo(L,y(AVG));x.lineTo(R,y(AVG));x.stroke();txt(x,'historical average',R,y(AVG)-5,C.mute,F(12),'right');
+  x.strokeStyle=C.coral;x.setLineDash([6,4]);x.beginPath();x.moveTo(L,y(AVG*3));x.lineTo(R,y(AVG*3));x.stroke();x.setLineDash([]);txt(x,'anomaly: 3× average',R,y(AVG*3)-5,C.coral,F(12),'right');
+  txt(x,'mentions of one stock per 15 min →',L,H-8,C.mute,F(12));
+  x.fillStyle=off?C.coral:C.lime;x.beginPath();x.roundRect(0,0,off?214:182,30,6);x.fill();txt(x,off?'News anomaly: system OFF':'Normal: system trading',12,20,C.bg,F(14,600))},0);
+
+/* ---------- 3b position sizing + daily loss budget ---------- */
+let szLoss=0,szLast=0,szOff=-1,szLog=[];const SZCAP=2500;
+anim('sz',(x,W,H,t)=>{const risk=1000,entry=2450,stop=RM?20:12+Math.round(28*(.5+.5*Math.sin(t*.9))),qty=Math.floor(risk/stop);
+  if(!RM){if(szOff>0&&t-szOff>2.6){szOff=-1;szLoss=0;szLog=[]}if(szOff<0&&t-szLast>1){szLast=t;const lose=rnd()<.62,amt=lose?qty*stop:-Math.round(qty*stop*1.3);szLoss=Math.max(0,szLoss+amt);szLog.unshift(lose?'−₹'+(qty*stop):'+₹'+(-amt));szLog=szLog.slice(0,3);if(szLoss>=SZCAP)szOff=t}}else{szLoss=SZCAP;szOff=1}
+  const off=szOff>0,L=8,T=50,B=H-64,gx=W*.42;const y=v=>T+(B-T)/2-(v-entry)*(B-T)/90;
+  x.fillStyle=off?C.coral:C.lime;x.beginPath();x.roundRect(0,0,off?Math.min(W,262):172,30,6);x.fill();txt(x,off?'Daily loss limit hit: system OFF':'Sizing trades normally',12,20,C.bg,F(14,600));
+  x.globalAlpha=off?.35:1;
+  x.strokeStyle=C.line;x.lineWidth=1;x.strokeRect(L,T,gx-L,B-T);
+  x.strokeStyle=C.ink;x.lineWidth=2;x.beginPath();x.moveTo(L,y(entry));x.lineTo(gx,y(entry));x.stroke();txt(x,'entry ₹'+entry,L+6,y(entry)-6,C.ink,F(13,500));
+  x.strokeStyle=C.coral;x.setLineDash([5,4]);x.beginPath();x.moveTo(L,y(entry-stop));x.lineTo(gx,y(entry-stop));x.stroke();x.setLineDash([]);txt(x,'stop ₹'+(entry-stop),L+6,y(entry-stop)+16,C.coral,F(13,500));
+  x.fillStyle=hexA(C.coral,.15);x.fillRect(L,y(entry),gx-L,y(entry-stop)-y(entry));
+  const bx=gx+24;txt(x,'Risk per trade',bx,T+12,C.mute,F(13));txt(x,'₹'+risk.toLocaleString('en-IN'),bx,T+34,C.ink,F(18,600));
+  txt(x,'÷ stop distance',bx,T+58,C.mute,F(13));txt(x,'₹'+stop,bx,T+80,C.coral,F(18,600));
+  txt(x,'= quantity',bx,T+104,C.mute,F(13));txt(x,qty+' shares',bx,T+128,C.lime,F(20,600));
+  x.globalAlpha=1;
+  /* today's loss budget */
+  const by=H-40,bw=W-16;txt(x,"Today's losses ₹"+szLoss.toLocaleString('en-IN')+' · limit ₹'+SZCAP.toLocaleString('en-IN'),L,by-8,off?C.coral:C.ink,F(13,600));
+  if(szLog.length&&W>460)txt(x,szLog.join('   '),W-8,by-8,C.mute,F(12),'right');
+  x.fillStyle=C.line;x.fillRect(L,by,bw,8);x.fillStyle=off?C.coral:hexA(C.coral,.75);x.fillRect(L,by,bw*Math.min(1,szLoss/SZCAP),8);
+  txt(x,'each trade can lose at most ₹1,000; losses past ₹2,500 stop the day',L,H-8,C.mute,F(12))},0);
+
+/* ---------- 5 learn: loop to self-made strategies ---------- */
+const LN=['Trade results','Compare with tests','Find what winners share','AI writes new strategies','Test them'];
+anim('ln',(x,W,H,t)=>{const cx=W/2,cy=H/2+4,rx=Math.min(W*.24,210),ry=Math.min(H*.34,88),n=LN.length;
+  x.strokeStyle=C.teal;x.lineWidth=2;x.setLineDash([5,5]);x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,7);x.stroke();x.setLineDash([]);
+  const a=RM?-1.2:t*.8-Math.PI/2,act=Math.floor((((a+Math.PI/2)%(2*Math.PI))+2*Math.PI)%(2*Math.PI)/(2*Math.PI/n));
+  LN.forEach((l,i)=>{const g=-Math.PI/2+i*2*Math.PI/n,X=cx+Math.cos(g)*rx,Y=cy+Math.sin(g)*ry,on=i===act;x.fillStyle=on?C.lime:C.bg2;x.strokeStyle=on?C.lime:C.teal;x.beginPath();x.arc(X,Y,7,0,7);x.fill();x.stroke();
+    const c=Math.cos(g),al=c>.3?'left':c<-.3?'right':'center',dx=c>.3?14:c<-.3?-14:0,dy=Math.sin(g)<-.5?-14:Math.sin(g)>.5?24:5;txt(x,l,X+dx,Y+dy,on?C.ink:C.mute,F(13,on?600:400),al)});
+  const X=cx+Math.cos(a)*rx,Y=cy+Math.sin(a)*ry;x.fillStyle=C.ink;x.beginPath();x.arc(X,Y,4.5,0,7);x.fill();
+  txt(x,'goal',cx,cy-4,C.mute,F(12),'center');txt(x,'strategies it',cx,cy+14,C.lime,F(13,600),'center');txt(x,'invents itself',cx,cy+30,C.lime,F(13,600),'center')},0);
+
+/* ---------- results ---------- */
+const RES=[['Sideways, high vol',-.0977,29.1],['Sideways, low vol',-.1037,27.1],['Trending down, high vol',-.0733,29.6],['Trending down, low vol',-.0958,26.7],['Trending up, high vol',-.1062,29.1],['Trending up, low vol',-.1056,27.2]];
+const mx=Math.max(...RES.map(r=>-r[1]));
+document.getElementById('rows').innerHTML=RES.map(r=>`<div class="row"><span>${r[0]}</span><span><span class="bar" style="width:${(-r[1]/mx*100).toFixed(1)}%"></span></span><span class="v">${r[1].toFixed(3)}%</span><span class="v">${r[2]}%</span></div>`).join('');
+}
+</script>
+
+</body>
+</html>
